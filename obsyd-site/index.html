@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Obsyd — the wallet for Elysium</title>
+<meta name="description" content="Obsyd is a simple, non-custodial wallet for Elysium. Hold, send and receive HYPE and tokens, and share payment links.">
+<link rel="icon" href="assets/favicon.png">
+<meta property="og:title" content="Obsyd — the wallet for Elysium">
+<meta property="og:image" content="assets/obsyd-icon.png">
+<style>
+@font-face{font-family:'Instrument Serif';src:url(assets/instrument-serif-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'Instrument Serif';font-style:italic;src:url(assets/instrument-serif-latin-400-italic.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Onest;font-weight:400;src:url(assets/onest-latin-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Onest;font-weight:500;src:url(assets/onest-latin-500-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;src:url(assets/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-display:swap}
+:root{--bg:#04161a;--bg2:#072227;--panel:rgba(11,43,49,.72);--line:rgba(244,229,206,.13);--paper:#f4e5ce;--muted:rgba(244,229,206,.6);--teal:#0e5c68;--cyan:#7fe0e6;--coral:#e3876a;--ok:#7fe0b8;--serif:'Instrument Serif',Georgia,serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;color:var(--paper);font:16px/1.6 Onest,system-ui,sans-serif;background:radial-gradient(1100px 700px at 75% -10%,rgba(14,92,104,.55),transparent 70%),radial-gradient(900px 600px at 0% 40%,rgba(127,224,230,.07),transparent 70%),var(--bg);overflow-x:hidden}
+a{color:inherit}
+.lbl{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+/* nav */
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(4,22,26,.72);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:28px;height:74px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:var(--serif);font-size:30px;letter-spacing:-.01em}
+.brand img{width:30px;height:auto}
+.nav nav{display:flex;gap:24px;margin-left:12px}
+.nav nav a{text-decoration:none;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.nav nav a:hover{color:var(--paper)}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 20px;border:1px solid rgba(244,229,206,.45);border-radius:999px;background:transparent;color:var(--paper);font:500 14px Onest,sans-serif;cursor:pointer;text-decoration:none;transition:background .2s,transform .15s,border-color .2s}
+.btn:hover{background:rgba(244,229,206,.08)}
+.btn:active{transform:scale(.98)}
+.btn.solid{background:var(--paper);color:#062026;border-color:var(--paper)}
+.btn.solid:hover{background:#fff}
+.btn.teal{background:var(--teal);border-color:#1a7c89}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+/* hero */
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;padding:110px 0 90px}
+.kicker{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;border-radius:999px;background:rgba(244,229,206,.07);box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
+.kicker b{font-family:var(--mono);font-size:11px;letter-spacing:.12em;background:var(--cyan);color:#062026;border-radius:999px;padding:3px 9px}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(56px,7.4vw,112px);line-height:.95;letter-spacing:-.03em;margin:26px 0 22px}
+h1 em,h2 em{color:var(--cyan)}
+.lede{font-size:19px;color:var(--muted);max-width:540px;margin:0 0 34px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.lockart{position:relative;display:grid;place-items:center;aspect-ratio:1}
+.lockart:before{content:"";position:absolute;inset:8%;border-radius:40px;background:radial-gradient(closest-side,rgba(127,224,230,.18),transparent);filter:blur(10px)}
+.lockart img{position:relative;width:62%;filter:drop-shadow(0 40px 60px rgba(0,0,0,.55));animation:float 7s ease-in-out infinite}
+.ring{position:absolute;border:1px solid rgba(127,224,230,.16);border-radius:34%;inset:4%;animation:spin 40s linear infinite}
+.ring.r2{inset:16%;border-color:rgba(244,229,206,.10);animation-duration:60s;animation-direction:reverse}
+@keyframes float{50%{transform:translateY(-14px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* sections */
+section.band{padding:90px 0;border-top:1px solid var(--line)}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(40px,5vw,72px);line-height:1;letter-spacing:-.02em;margin:12px 0 18px}
+.sub{color:var(--muted);max-width:620px;font-size:18px;margin:0}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:46px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;min-height:220px;display:flex;flex-direction:column;gap:10px;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-4px);border-color:rgba(127,224,230,.35)}
+.card h3{font-family:var(--serif);font-weight:400;font-size:32px;margin:0}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.card .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:rgba(127,224,230,.12);color:var(--cyan);font-family:var(--mono)}
+.card a{margin-top:auto;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);text-decoration:none}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:46px}
+.step{border-top:1px solid var(--line);padding-top:20px}
+.step .n{font-family:var(--mono);color:var(--cyan);font-size:13px}
+.step h3{font-family:var(--serif);font-weight:400;font-size:34px;margin:8px 0 6px}
+.step p{color:var(--muted);margin:0}
+/* wallet app */
+#wallet{scroll-margin-top:90px}
+.app{margin-top:40px;display:grid;grid-template-columns:360px 1fr;gap:18px}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:24px}
+.acct .addr{font-family:var(--mono);font-size:14px;display:flex;align-items:center;gap:10px;word-break:break-all}
+.chip{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:#6b7c80}
+.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.dot.warn{background:var(--coral)}
+.bal{font-family:var(--serif);font-size:64px;line-height:1;margin:18px 0 4px;letter-spacing:-.02em}
+.bal small{font-size:26px;color:var(--muted)}
+.usd{color:var(--muted);font-family:var(--mono);font-size:14px}
+.assets{margin-top:22px;border-top:1px solid var(--line)}
+.asset{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.asset .sym{font-weight:500}
+.asset .amt{margin-left:auto;font-family:var(--mono);font-size:14px}
+.asset .x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px;padding:0 0 0 6px}
+.addtok{display:flex;gap:8px;margin-top:14px}
+input,select{width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:rgba(2,14,17,.55);color:var(--paper);font:15px Onest,sans-serif;outline:none}
+input:focus,select:focus{border-color:rgba(127,224,230,.55)}
+input.mono{font-family:var(--mono);font-size:14px}
+.tabs{display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(2,14,17,.5);border:1px solid var(--line);width:max-content}
+.tabs button{border:0;background:none;color:var(--muted);font:500 14px Onest;padding:9px 18px;border-radius:999px;cursor:pointer}
+.tabs button.on{background:var(--paper);color:#062026}
+.view{display:none;margin-top:22px}
+.view.on{display:block}
+.f{display:grid;gap:7px;margin-bottom:16px}
+.row2{display:grid;grid-template-columns:1fr 160px;gap:10px}
+.amtwrap{position:relative}
+.amtwrap button{position:absolute;right:8px;top:8px;height:32px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--cyan);font:500 12px var(--mono);letter-spacing:.1em;cursor:pointer;padding:0 10px}
+.hint{font-size:13px;color:var(--muted);min-height:18px}
+.hint.bad{color:var(--coral)}
+.recv{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:start}
+.qr{background:var(--paper);border-radius:18px;padding:14px;aspect-ratio:1;display:grid;place-items:center}
+.qr svg{width:100%;height:100%}
+.copyline{display:flex;gap:8px}
+.copyline input{flex:1}
+.act{width:100%;border-collapse:collapse;font-size:14px}
+.act td{padding:12px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.act .mono{font-family:var(--mono);font-size:13px}
+.empty{color:var(--muted);padding:26px 0;text-align:center}
+.gate{display:grid;place-items:center;text-align:center;min-height:360px;gap:14px}
+.gate h3{font-family:var(--serif);font-weight:400;font-size:40px;margin:0}
+.wallets{display:grid;gap:8px;width:min(340px,100%)}
+.wallets button{display:flex;align-items:center;gap:12px;justify-content:flex-start}
+.wallets img{width:24px;height:24px;border-radius:6px}
+.banner{display:none;margin-bottom:18px;padding:14px 16px;border-radius:14px;border:1px solid rgba(127,224,230,.4);background:rgba(127,224,230,.08);font-size:14px}
+.banner.on{display:block}
+/* modal + toast */
+.modal{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:rgba(1,8,10,.7);backdrop-filter:blur(6px)}
+.modal.on{display:grid}
+.sheet{width:min(460px,92vw);background:#082a30;border:1px solid var(--line);border-radius:24px;padding:26px}
+.sheet h3{font-family:var(--serif);font-weight:400;font-size:36px;margin:0 0 14px}
+.sum div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sum div span:last-child{font-family:var(--mono);text-align:right;word-break:break-all}
+.sheet .ctas{margin-top:20px}
+.toast{position:fixed;left:50%;bottom:26px;translate:-50% 20px;opacity:0;z-index:120;background:#082a30;border:1px solid rgba(244,229,206,.4);border-radius:14px;padding:12px 18px;font-size:14px;transition:.25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;translate:-50% 0}
+/* faq + footer */
+details{border-top:1px solid var(--line);padding:18px 0}
+details summary{cursor:pointer;font-family:var(--serif);font-size:28px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details p{color:var(--muted);max-width:760px;margin:10px 0 0}
+footer{border-top:1px solid var(--line);padding:40px 0 60px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+@media (max-width:920px){.hero{grid-template-columns:1fr;padding-top:70px}.lockart{max-width:380px;margin:0 auto}.grid4{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}.app{grid-template-columns:1fr}.recv{grid-template-columns:1fr}.qr{max-width:240px}.nav nav{display:none}}
+@media (max-width:560px){.grid4{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="#top"><img src="assets/obsyd-lock.png" alt="">obsyd</a>
+  <nav><a href="#features">Wallet</a><a href="#how">How it works</a><a href="#faq">FAQ</a></nav>
+  <span class="sp"></span>
+  <span class="chip" id="netChip"><span class="dot" id="netDot"></span><span id="netTxt">Elysium</span></span>
+  <a class="btn solid" href="#wallet">Open wallet</a>
+</div></header>
+
+<main id="top">
+<section class="wrap hero">
+  <div>
+    <span class="kicker"><b>LIVE</b> Built for Elysium · HYPE gas</span>
+    <h1>Your HYPE,<br><em>locked in.</em></h1>
+    <p class="lede">Obsyd is a clean, non-custodial wallet for Elysium. Hold HYPE and tokens, send in a tap, receive with a QR code, and share payment links. Your keys never leave your wallet.</p>
+    <div class="ctas"><a class="btn solid" href="#wallet">Open the wallet</a><a class="btn" href="#how">How it works</a></div>
+  </div>
+  <div class="lockart"><span class="ring"></span><span class="ring r2"></span><img src="assets/obsyd-lock.png" alt="Obsyd padlock"></div>
+</section>
+
+<section class="band" id="features"><div class="wrap">
+  <span class="lbl">The wallet</span>
+  <h2>Everything you need <em>on Elysium.</em></h2>
+  <p class="sub">One account, one screen. Obsyd reads Elysium directly and lets your own wallet sign every move.</p>
+  <div class="grid4">
+    <div class="card"><span class="ic">◎</span><h3>Hold</h3><p>See your HYPE and any Elysium token you add, with live HYPE pricing.</p><a href="#wallet" data-tab="assets">Open balances →</a></div>
+    <div class="card"><span class="ic">↗</span><h3>Send</h3><p>Send HYPE or tokens to any address. Review the details, then confirm in your wallet.</p><a href="#wallet" data-tab="send">Send →</a></div>
+    <div class="card"><span class="ic">↙</span><h3>Receive</h3><p>Your address as a QR code and one-tap copy, ready to share.</p><a href="#wallet" data-tab="receive">Receive →</a></div>
+    <div class="card"><span class="ic">⌁</span><h3>Pay links</h3><p>Create a link for an exact amount. Whoever opens it gets a pre-filled payment.</p><a href="#wallet" data-tab="receive">Create a link →</a></div>
+  </div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+  <span class="lbl">How it works</span>
+  <h2>Three steps. <em>No sign-up.</em></h2>
+  <div class="steps">
+    <div class="step"><span class="n">01</span><h3>Connect</h3><p>Use Rabby, MetaMask or any browser wallet. Obsyd never sees your keys.</p></div>
+    <div class="step"><span class="n">02</span><h3>Switch to Elysium</h3><p>One click adds the Elysium network (chain 99901, HYPE gas) to your wallet.</p></div>
+    <div class="step"><span class="n">03</span><h3>Send &amp; receive</h3><p>Move HYPE and tokens with 100 ms blocks. Every transfer is signed by you.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="wallet"><div class="wrap">
+  <span class="lbl">Obsyd wallet</span>
+  <h2>Open your <em>wallet.</em></h2>
+  <div class="banner" id="payBanner"></div>
+  <div id="gate" class="pane gate">
+    <img src="assets/obsyd-lock.png" alt="" style="width:74px">
+    <h3>Connect a wallet</h3>
+    <p class="sub" style="max-width:420px">Obsyd works with the wallet you already use. Nothing is stored on our side.</p>
+    <div class="wallets" id="walletList"></div>
+  </div>
+  <div class="app" id="app" hidden>
+    <div class="pane acct">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <span class="chip"><span class="dot" id="chainDot"></span><span id="chainTxt">Checking network…</span></span>
+        <button class="btn" id="disconnect" style="min-height:34px;padding:0 14px;font-size:13px">Disconnect</button>
+      </div>
+      <div class="bal" id="bal">—<small> HYPE</small></div>
+      <div class="usd" id="usd">&nbsp;</div>
+      <button class="btn teal" id="switchNet" hidden style="margin-top:16px;width:100%">Switch to Elysium</button>
+      <div class="assets" id="assets"></div>
+      <div class="addtok"><input class="mono" id="tokAddr" placeholder="Add a token (0x… contract)"><button class="btn" id="tokAdd">Add</button></div>
+      <div class="hint" id="tokHint"></div>
+      <div class="lbl" style="margin-top:18px">Account</div>
+      <div class="addr"><span id="addr"></span></div>
+    </div>
+    <div class="pane">
+      <div class="tabs" id="tabs"><button data-v="send" class="on">Send</button><button data-v="receive">Receive</button><button data-v="activity">Activity</button></div>
+      <div class="view on" id="v-send">
+        <div class="f"><span class="lbl">To</span><input class="mono" id="to" placeholder="0x recipient address" autocomplete="off"><div class="hint" id="toHint"></div></div>
+        <div class="f"><span class="lbl">Amount</span>
+          <div class="row2"><div class="amtwrap"><input id="amt" inputmode="decimal" placeholder="0.00"><button id="max" type="button">MAX</button></div><select id="asset"></select></div>
+          <div class="hint" id="amtHint"></div></div>
+        <button class="btn solid" id="review" style="width:100%">Review transfer</button>
+        <p class="hint" style="margin-top:12px">Gas is paid in HYPE on Elysium. Transfers are final once confirmed.</p>
+      </div>
+      <div class="view" id="v-receive">
+        <div class="recv">
+          <div class="qr" id="qr"></div>
+          <div>
+            <div class="f"><span class="lbl">Your Elysium address</span><div class="copyline"><input class="mono" id="myAddr" readonly><button class="btn" data-copy="myAddr">Copy</button></div></div>
+            <div class="lbl" style="margin:22px 0 8px">Payment link</div>
+            <div class="row2"><input id="linkAmt" inputmode="decimal" placeholder="Amount (optional)"><select id="linkAsset"></select></div>
+            <div class="copyline" style="margin-top:10px"><input class="mono" id="payLink" readonly><button class="btn" data-copy="payLink">Copy</button></div>
+            <p class="hint">Anyone who opens the link lands here with the payment pre-filled. They still review and sign it themselves.</p>
+          </div>
+        </div>
+      </div>
+      <div class="view" id="v-activity"><table class="act" id="act"></table></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="faq"><div class="wrap">
+  <span class="lbl">FAQ</span>
+  <h2>Good <em>questions.</em></h2>
+  <details><summary>Does Obsyd hold my funds?</summary><p>No. Obsyd is non-custodial: your browser wallet keeps your keys and signs every transaction. Obsyd only reads the chain and prepares transfers for you to approve.</p></details>
+  <details><summary>What is Elysium?</summary><p>Elysium is Kinetiq's Arbitrum Orbit layer 2 for the Hyperliquid ecosystem. It settles to HyperEVM and uses HYPE as its gas token. HYPE bridges between HyperEVM and Elysium 1:1.</p></details>
+  <details><summary>Are my transfers private?</summary><p>No. Elysium is a public EVM chain: balances and transfers can be seen on a block explorer, like on any other EVM network. Obsyd does not hide or mix transactions.</p></details>
+  <details><summary>Which wallets work?</summary><p>Any EIP-1193 browser wallet: Rabby, MetaMask, Coinbase Wallet, OKX Wallet and more. If Elysium is not in your wallet yet, Obsyd adds it for you.</p></details>
+  <details><summary>What does it cost?</summary><p>Obsyd adds no fee. You only pay Elysium network gas, in HYPE.</p></details>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <a class="brand" href="#top" style="font-size:24px"><img src="assets/obsyd-lock.png" alt="" style="width:24px">obsyd</a>
+  <span class="sp"></span>
+  <span>Non-custodial wallet for Elysium · Not financial advice · Use at your own risk</span>
+</div></footer>
+
+<div class="modal" id="modal"><div class="sheet"><h3 id="mTitle">Review transfer</h3><div class="sum" id="mBody"></div><div class="ctas" id="mBtns"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="lib/ethers.umd.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script>
+'use strict';
+/* ---------------- config ---------------- */
+const CHAIN = { id: 99901, hex: '0x1863d', name: 'Elysium', symbol: 'HYPE', rpc: '/api/rpc', explorer: '' };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('obsyd-' + k)) ?? d } catch { return d } }, set: (k, v) => { try { localStorage.setItem('obsyd-' + k, JSON.stringify(v)) } catch {} } };
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3000) };
+const short = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d = 4) => Number(v).toLocaleString('en-US', { maximumFractionDigits: d });
+const ERC20 = new ethers.Interface(['function transfer(address,uint256) returns (bool)', 'function balanceOf(address) view returns (uint256)', 'function decimals() view returns (uint8)', 'function symbol() view returns (string)']);
+
+/* ---------------- read RPC (through the server relay; the API key never reaches the browser) ---------------- */
+let rpcId = 0;
+async function rpc(method, params = []) {
+  const r = await fetch(CHAIN.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params }) });
+  const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result;
+}
+async function netStatus() {
+  try { const [cid, bn] = await Promise.all([rpc('eth_chainId'), rpc('eth_blockNumber')]);
+    const ok = parseInt(cid, 16) === CHAIN.id; $('#netDot').className = 'dot ' + (ok ? 'on' : 'warn');
+    $('#netTxt').textContent = ok ? `Elysium · #${parseInt(bn, 16).toLocaleString('en-US')}` : 'Wrong RPC chain';
+  } catch (e) { $('#netDot').className = 'dot warn'; $('#netTxt').textContent = 'Elysium RPC offline'; }
+}
+netStatus(); setInterval(netStatus, 4000);
+
+/* ---------------- HYPE price (Hyperliquid public API) ---------------- */
+let HYPE_USD = null;
+async function price() { try { const r = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'allMids' }) }); const j = await r.json(); HYPE_USD = +j.HYPE || null; renderBal(); } catch {} }
+price(); setInterval(price, 20000);
+
+/* ---------------- wallet discovery (EIP-6963 + fallback) ---------------- */
+const found = new Map();
+window.addEventListener('eip6963:announceProvider', e => { found.set(e.detail.info.uuid, e.detail); renderWallets(); });
+window.dispatchEvent(new Event('eip6963:requestProvider'));
+function renderWallets() {
+  const list = [...found.values()];
+  if (!list.length && window.ethereum) list.push({ info: { uuid: 'injected', name: 'Browser wallet', icon: '' }, provider: window.ethereum });
+  $('#walletList').innerHTML = list.length ? list.map(w => `<button class="btn" data-w="${esc(w.info.uuid)}">${w.info.icon ? `<img src="${esc(w.info.icon)}" alt="">` : ''}${esc(w.info.name)}</button>`).join('')
+    : '<p class="hint">No browser wallet found. Install <a href="https://rabby.io" target="_blank" rel="noopener">Rabby</a> or <a href="https://metamask.io" target="_blank" rel="noopener">MetaMask</a>, then reload.</p>';
+  $$('#walletList [data-w]').forEach(b => b.onclick = () => connect(b.dataset.w === 'injected' ? { provider: window.ethereum, info: { name: 'Browser wallet' } } : found.get(b.dataset.w)));
+}
+setTimeout(renderWallets, 400);
+
+/* ---------------- account state ---------------- */
+const W = { p: null, addr: null, chainOk: false, bal: 0n, toks: [] };
+async function connect(w) {
+  try {
+    const accs = await w.provider.request({ method: 'eth_requestAccounts' });
+    W.p = w.provider; W.addr = ethers.getAddress(accs[0]); store.set('last', w.info.name);
+    W.p.on?.('accountsChanged', a => { if (!a.length) return disconnect(); W.addr = ethers.getAddress(a[0]); refresh(); });
+    W.p.on?.('chainChanged', () => checkChain());
+    $('#gate').hidden = true; $('#app').hidden = false;
+    await checkChain(); refresh(); fillPay();
+  } catch (e) { toast(e.code === 4001 ? 'Connection cancelled' : 'Could not connect: ' + (e.message || e)); }
+}
+function disconnect() { W.p = null; W.addr = null; $('#app').hidden = true; $('#gate').hidden = false; }
+$('#disconnect').onclick = disconnect;
+async function checkChain() {
+  try { const c = await W.p.request({ method: 'eth_chainId' }); W.chainOk = parseInt(c, 16) === CHAIN.id; } catch { W.chainOk = false; }
+  $('#chainDot').className = 'dot ' + (W.chainOk ? 'on' : 'warn'); $('#chainTxt').textContent = W.chainOk ? 'Elysium' : 'Wrong network';
+  $('#switchNet').hidden = W.chainOk; $('#review').disabled = !W.chainOk;
+}
+$('#switchNet').onclick = async () => {
+  try { await W.p.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN.hex }] }); }
+  catch (e) {
+    if (e.code === 4902 || /Unrecognized|not been added|unknown chain/i.test(e.message || '')) {
+      try { const p = { chainId: CHAIN.hex, chainName: 'Elysium', nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 }, rpcUrls: [location.origin + CHAIN.rpc] };
+        if (CHAIN.explorer) p.blockExplorerUrls = [CHAIN.explorer];
+        await W.p.request({ method: 'wallet_addEthereumChain', params: [p] }); } catch (e2) { return toast('Could not add Elysium: ' + (e2.message || e2)); }
+    } else return toast(e.code === 4001 ? 'Switch cancelled' : 'Could not switch: ' + (e.message || e));
+  }
+  checkChain();
+};
+
+/* ---------------- balances + tokens ---------------- */
+const tokKey = () => 'tokens';
+async function tokenMeta(address) {
+  const [s, d] = await Promise.all([rpc('eth_call', [{ to: address, data: ERC20.encodeFunctionData('symbol') }, 'latest']), rpc('eth_call', [{ to: address, data: ERC20.encodeFunctionData('decimals') }, 'latest'])]);
+  return { address, symbol: ERC20.decodeFunctionResult('symbol', s)[0], decimals: Number(ERC20.decodeFunctionResult('decimals', d)[0]) };
+}
+async function refresh() {
+  if (!W.addr) return;
+  $('#addr').textContent = W.addr; $('#myAddr').value = W.addr; drawQR(W.addr); buildLink();
+  try { W.bal = BigInt(await rpc('eth_getBalance', [W.addr, 'latest'])); } catch (e) { W.bal = null; }
+  const list = store.get(tokKey(), []);
+  W.toks = await Promise.all(list.map(async t => { try { const r = await rpc('eth_call', [{ to: t.address, data: ERC20.encodeFunctionData('balanceOf', [W.addr]) }, 'latest']); return { ...t, bal: BigInt(r) }; } catch { return { ...t, bal: null }; } }));
+  renderBal(); renderAssets(); renderActivity();
+}
+setInterval(() => W.addr && refresh(), 8000);
+function renderBal() {
+  if (!W.addr) return;
+  if (W.bal == null) { $('#bal').innerHTML = '—<small> HYPE</small>'; $('#usd').textContent = 'Balance unavailable (RPC offline)'; return; }
+  const h = +ethers.formatEther(W.bal); $('#bal').innerHTML = `${fmt(h, 4)}<small> HYPE</small>`;
+  $('#usd').textContent = HYPE_USD ? `≈ $${fmt(h * HYPE_USD, 2)} · HYPE $${fmt(HYPE_USD, 3)}` : ' ';
+}
+function renderAssets() {
+  const rows = [`<div class="asset"><span class="sym">HYPE</span><span class="lbl">native</span><span class="amt">${W.bal == null ? '—' : fmt(ethers.formatEther(W.bal), 6)}</span></div>`]
+    .concat(W.toks.map((t, i) => `<div class="asset"><span class="sym">${esc(t.symbol)}</span><span class="lbl">${short(t.address)}</span><span class="amt">${t.bal == null ? '—' : fmt(ethers.formatUnits(t.bal, t.decimals), 6)}</span><button class="x" data-i="${i}" title="Remove">×</button></div>`));
+  $('#assets').innerHTML = rows.join('');
+  $$('#assets .x').forEach(b => b.onclick = () => { const l = store.get(tokKey(), []); l.splice(+b.dataset.i, 1); store.set(tokKey(), l); refresh(); });
+  const opts = ['<option value="HYPE">HYPE</option>'].concat(W.toks.map(t => `<option value="${esc(t.address)}">${esc(t.symbol)}</option>`)).join('');
+  for (const s of ['#asset', '#linkAsset']) { const v = $(s).value; $(s).innerHTML = opts; if ([...$(s).options].some(o => o.value === v)) $(s).value = v; }
+}
+$('#tokAdd').onclick = async () => {
+  const a = $('#tokAddr').value.trim(), h = $('#tokHint'); h.className = 'hint';
+  if (!ethers.isAddress(a)) { h.className = 'hint bad'; h.textContent = 'That is not a valid contract address.'; return; }
+  const l = store.get(tokKey(), []); if (l.some(t => t.address.toLowerCase() === a.toLowerCase())) { h.textContent = 'Already added.'; return; }
+  h.textContent = 'Reading token…';
+  try { const m = await tokenMeta(ethers.getAddress(a)); l.push(m); store.set(tokKey(), l); $('#tokAddr').value = ''; h.textContent = `${m.symbol} added.`; refresh(); }
+  catch { h.className = 'hint bad'; h.textContent = 'Could not read this token on Elysium.'; }
+};
+
+/* ---------------- send ---------------- */
+const selTok = () => $('#asset').value === 'HYPE' ? null : W.toks.find(t => t.address === $('#asset').value);
+function parseAmt() { const t = selTok(); try { const v = $('#amt').value.trim(); if (!v || +v <= 0) return null; return t ? ethers.parseUnits(v, t.decimals) : ethers.parseEther(v); } catch { return null; } }
+function validate() {
+  const to = $('#to').value.trim(), th = $('#toHint'), ah = $('#amtHint'); let ok = true;
+  th.className = 'hint'; ah.className = 'hint'; th.textContent = ''; ah.textContent = '';
+  if (to && !ethers.isAddress(to)) { th.className = 'hint bad'; th.textContent = 'Invalid address.'; ok = false; }
+  else if (to && W.addr && to.toLowerCase() === W.addr.toLowerCase()) { th.textContent = 'This is your own address.'; }
+  const v = parseAmt(), t = selTok(), have = t ? t.bal : W.bal;
+  if ($('#amt').value && v == null) { ah.className = 'hint bad'; ah.textContent = 'Enter a valid amount.'; ok = false; }
+  else if (v != null && have != null && v > have) { ah.className = 'hint bad'; ah.textContent = 'More than your balance.'; ok = false; }
+  return ok && to && ethers.isAddress(to) && v != null;
+}
+['#to', '#amt', '#asset'].forEach(s => $(s).addEventListener('input', validate));
+async function gasCost(tx) {
+  const [g, p] = await Promise.all([rpc('eth_estimateGas', [tx]), rpc('eth_gasPrice')]);
+  return { gas: BigInt(g), price: BigInt(p), fee: BigInt(g) * BigInt(p) };
+}
+$('#max').onclick = async () => {
+  const t = selTok();
+  if (t) { $('#amt').value = ethers.formatUnits(t.bal ?? 0n, t.decimals); return validate(); }
+  try { const c = await gasCost({ from: W.addr, to: W.addr, value: '0x0' }); const m = W.bal - c.fee * 2n; $('#amt').value = m > 0n ? ethers.formatEther(m) : '0'; }
+  catch { $('#amt').value = ethers.formatEther(W.bal ?? 0n); }
+  validate();
+};
+function buildTx() {
+  const to = ethers.getAddress($('#to').value.trim()), v = parseAmt(), t = selTok();
+  return t ? { from: W.addr, to: t.address, value: '0x0', data: ERC20.encodeFunctionData('transfer', [to, v]) } : { from: W.addr, to, value: ethers.toQuantity(v) };
+}
+$('#review').onclick = async () => {
+  if (!W.chainOk) return toast('Switch to Elysium first');
+  if (!validate()) return toast('Check the address and amount');
+  const tx = buildTx(), t = selTok(), to = ethers.getAddress($('#to').value.trim());
+  let fee = '—'; try { const c = await gasCost(tx); fee = `${fmt(ethers.formatEther(c.fee), 8)} HYPE`; } catch (e) { fee = 'Could not estimate'; }
+  modal('Review transfer', [['Network', 'Elysium (99901)'], ['From', short(W.addr)], ['To', to], ['Amount', `${$('#amt').value} ${t ? t.symbol : 'HYPE'}`], ['Network fee (est.)', fee]],
+    [['Confirm in wallet', () => send(tx, to, t), true], ['Cancel', closeModal]]);
+};
+async function send(tx, to, t) {
+  closeModal(); $('#review').disabled = true; $('#review').textContent = 'Waiting for your wallet…';
+  try {
+    const hash = await W.p.request({ method: 'eth_sendTransaction', params: [tx] });
+    const rec = { hash, to, amt: $('#amt').value, sym: t ? t.symbol : 'HYPE', at: Date.now(), status: 'pending', dir: 'out' };
+    const a = store.get('act-' + W.addr, []); a.unshift(rec); store.set('act-' + W.addr, a.slice(0, 50)); renderActivity();
+    $('#review').textContent = 'Confirming on Elysium…'; toast('Sent · waiting for confirmation');
+    const r = await waitReceipt(hash);
+    const l = store.get('act-' + W.addr, []); const x = l.find(i => i.hash === hash); if (x) x.status = r ? (r.status === '0x1' ? 'confirmed' : 'failed') : 'pending'; store.set('act-' + W.addr, l);
+    toast(r ? (r.status === '0x1' ? 'Transfer confirmed ✓' : 'Transfer failed') : 'Still pending, check Activity');
+    if (r && r.status === '0x1') { $('#amt').value = ''; $('#to').value = ''; }
+    refresh();
+  } catch (e) { toast(e.code === 4001 ? 'Transfer cancelled' : 'Transfer failed: ' + (e.shortMessage || e.message || e)); }
+  finally { $('#review').disabled = !W.chainOk; $('#review').textContent = 'Review transfer'; }
+}
+async function waitReceipt(hash) { for (let i = 0; i < 90; i++) { try { const r = await rpc('eth_getTransactionReceipt', [hash]); if (r) return r; } catch {} await new Promise(r => setTimeout(r, 1000)); } return null; }
+
+/* ---------------- receive + pay links ---------------- */
+function drawQR(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); }
+function buildLink() {
+  if (!W.addr) return; const u = new URL(location.origin + location.pathname); u.searchParams.set('pay', W.addr);
+  const a = $('#linkAmt').value.trim(); if (a && +a > 0) u.searchParams.set('amount', a);
+  const s = $('#linkAsset').value; if (s && s !== 'HYPE') u.searchParams.set('token', s);
+  u.hash = 'wallet'; $('#payLink').value = u.toString();
+}
+['#linkAmt', '#linkAsset'].forEach(s => $(s).addEventListener('input', buildLink));
+$$('[data-copy]').forEach(b => b.onclick = async () => { const v = $('#' + b.dataset.copy).value; try { await navigator.clipboard.writeText(v); toast('Copied'); } catch { toast(v); } });
+const PAY = (() => { const q = new URLSearchParams(location.search), to = q.get('pay'); if (!to || !ethers.isAddress(to)) return null; return { to: ethers.getAddress(to), amount: q.get('amount') || '', token: q.get('token') || '' }; })();
+if (PAY) { const b = $('#payBanner'); b.classList.add('on'); b.innerHTML = `Payment request to <b class="mono">${esc(short(PAY.to))}</b>${PAY.amount ? ` for <b>${esc(PAY.amount)}</b>` : ''}. Connect your wallet to review it. You will see every detail before you sign.`; setTimeout(() => document.getElementById('wallet').scrollIntoView(), 300); }
+async function fillPay() {
+  if (!PAY) return; tab('send'); $('#to').value = PAY.to; if (PAY.amount) $('#amt').value = PAY.amount;
+  if (PAY.token && ethers.isAddress(PAY.token)) { const l = store.get(tokKey(), []); if (!l.some(t => t.address.toLowerCase() === PAY.token.toLowerCase())) { try { l.push(await tokenMeta(ethers.getAddress(PAY.token))); store.set(tokKey(), l); await refresh(); } catch {} } $('#asset').value = ethers.getAddress(PAY.token); }
+  validate();
+}
+
+/* ---------------- activity ---------------- */
+async function renderActivity() {
+  if (!W.addr) return; const local = store.get('act-' + W.addr, []);
+  let incoming = [];
+  try { const r = await rpc('alchemy_getAssetTransfers', [{ toAddress: W.addr, category: ['external', 'erc20'], order: 'desc', maxCount: '0x14', withMetadata: true }]);
+    incoming = (r.transfers || []).map(x => ({ hash: x.hash, to: W.addr, from: x.from, amt: x.value, sym: x.asset || 'HYPE', at: Date.parse(x.metadata?.blockTimestamp) || 0, status: 'confirmed', dir: 'in' })); } catch {}
+  const all = [...local, ...incoming.filter(i => !local.some(l => l.hash === i.hash))].sort((a, b) => b.at - a.at).slice(0, 40);
+  const link = h => CHAIN.explorer ? `<a href="${CHAIN.explorer}/tx/${h}" target="_blank" rel="noopener">${short(h)}</a>` : short(h);
+  $('#act').innerHTML = all.length ? all.map(a => `<tr><td>${a.dir === 'in' ? '↙ Received' : '↗ Sent'}</td><td class="mono">${a.dir === 'in' ? 'from ' + esc(short(a.from)) : 'to ' + esc(short(a.to))}</td><td class="mono">${esc(fmt(a.amt, 6))} ${esc(a.sym)}</td><td class="mono">${link(esc(a.hash))}</td><td><span class="chip"><span class="dot ${a.status === 'confirmed' ? 'on' : a.status === 'failed' ? 'warn' : ''}"></span>${esc(a.status)}</span></td></tr>`).join('')
+    : '<tr><td class="empty">No activity yet. Transfers you send from Obsyd appear here.</td></tr>';
+}
+
+/* ---------------- tabs, modal ---------------- */
+function tab(v) { $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); $$('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); if (v === 'activity') renderActivity(); }
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.v); };
+$$('[data-tab]').forEach(a => a.addEventListener('click', () => { const v = a.dataset.tab; if (v !== 'assets') setTimeout(() => tab(v), 50); }));
+function modal(title, rows, btns) {
+  $('#mTitle').textContent = title; $('#mBody').innerHTML = rows.map(([a, b]) => `<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('');
+  $('#mBtns').innerHTML = ''; btns.forEach(([t, fn, solid]) => { const b = document.createElement('button'); b.className = 'btn' + (solid ? ' solid' : ''); b.textContent = t; b.onclick = fn; $('#mBtns').appendChild(b); });
+  $('#modal').classList.add('on');
+}
+function closeModal() { $('#modal').classList.remove('on'); }
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+</script>
+</body>
+</html>
