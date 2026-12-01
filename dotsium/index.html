@@ -1044,7 +1044,7 @@ import { RoomEnvironment } from './lib/RoomEnvironment.js';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lite=matchMedia('(max-width: 820px)').matches;
 
-/* ===== background: a moon in Elysium night, seven dots in orbit (full-screen shader) ===== */
+/* ===== background: the moon seen up close, its limb across the screen, dark sky and shooting stars ===== */
 {
 const pc=document.getElementById('planet');
 let pr=null;try{pr=new THREE.WebGLRenderer({canvas:pc,antialias:false,alpha:false,powerPreference:'high-performance'})}catch(e){pr=null}
@@ -1059,72 +1059,65 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
 vec2 hash2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<6;i++){v+=a*noise(p);p=m*p;a*=.5;}return v;}
-float craters(vec2 q){
-  float s=0.;
-  for(int k=0;k<3;k++){
-    float fk=float(k);float sc=2.6*pow(2.3,fk);
-    vec2 g=q*sc;vec2 i=floor(g),f=fract(g);
-    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
-      vec2 o=vec2(float(x),float(y));vec2 h=hash2(i+o+fk*17.3);
-      if(h.x>.58){vec2 c=o+h-f;float rad=.16+.28*h.y;float d=length(c)/rad;
-        s+=(smoothstep(1.,.55,d)*-.24+smoothstep(.72,1.,d)*smoothstep(1.3,1.,d)*.2)/(1.+fk*.7);}
-    }
-  }
-  return s;
-}
+float craters(vec2 q){float s=0.;
+  for(int k=0;k<3;k++){float fk=float(k);float sc=3.*pow(2.4,fk);vec2 g=q*sc;vec2 i=floor(g),f=fract(g);
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2 h=hash2(i+o+fk*17.3);
+      if(h.x>.55){vec2 c=o+h-f;float rad=.15+.3*h.y;float d=length(c)/rad;
+        s+=(smoothstep(1.,.5,d)*-.26+smoothstep(.7,1.,d)*smoothstep(1.3,1.,d)*.22)/(1.+fk*.6);}}}
+  return s;}
+// one shooting star: a fast thin streak that crosses the upper sky
+vec3 meteor(vec2 p,float t,float seed,float period,float asp){
+  float cyc=mod(t+seed*period,period)/period;float act=.09;
+  if(cyc>act)return vec3(0.);
+  float k=cyc/act;
+  float sy=hash(vec2(seed,floor((t+seed*period)/period)));
+  vec2 A=vec2(asp*(.2+sy*.28),.49-sy*.06);
+  vec2 dir=normalize(vec2(-1.,-.42-sy*.25));
+  vec2 head=A+dir*k*.75;
+  vec2 rel=p-head;float u=dot(rel,-dir),v=dot(rel,vec2(-dir.y,dir.x));
+  float L=.32*(.4+.6*sin(k*3.14159));
+  float tail=smoothstep(0.,.006,u)*exp(-u/L*3.)*exp(-v*v/(.0000035+u*u*.0002));
+  float hd=exp(-dot(rel,rel)*9000.);
+  float f=sin(k*3.14159);
+  return (vec3(.75,.92,1.)*tail*1.6+vec3(1.)*hd*2.5)*f;}
 void main(){
   vec2 uv=vUv;float asp=uRes.x/uRes.y;
   vec2 p=(uv-.5)*vec2(asp,1.);
-  p+=uMouse*vec2(.02,.012);
-  // night sky with an Elysium nebula
-  vec3 col=mix(vec3(.004,.010,.016),vec3(.014,.045,.06),smoothstep(.7,-.6,p.y));
-  float nb=fbm(p*1.4+vec2(uTime*.008,0.)+fbm(p*2.5)*.8);
-  col+=vec3(.08,.36,.48)*pow(nb,2.6)*.6*smoothstep(1.2,-.8,p.x-p.y*.5);
-  col+=vec3(.55,.42,.30)*pow(fbm(p*3.2+11.),4.)*.10;
-  vec2 sc=floor(uv*uRes/2.);float st=step(.9982,hash(sc+3.))*(.45+.55*sin(uTime*1.3+hash(sc)*50.));
-  col+=vec3(.82,.92,1.)*st;
-  // the moon
-  vec2 M=vec2(mix(asp*.5-.30,.12,uMobile),mix(.24,.25,uMobile)+uScroll*.42);
-  float R=mix(.34,.26,uMobile);
-  vec2 d=(p-M)/R;float rd=length(d);
-  vec3 L=normalize(vec3(-.78,.32,.52));
-  col+=vec3(.42,.70,.82)*exp(-max(rd-1.,0.)*4.5)*step(1.,rd)*.18;
-  col+=vec3(.70,.85,.92)*exp(-max(rd-1.,0.)*28.)*step(1.,rd)*.12;
-  // seven dots in orbit (behind the moon first)
-  vec3 dots=vec3(0.);float front=0.;
-  for(int i=0;i<7;i++){
-    float a=uTime*.10+float(i)*6.28318/7.;
-    vec3 o=vec3(cos(a)*1.62,0.,sin(a)*1.62);
-    float inc=.30;o=vec3(o.x,o.z*sin(inc),o.z*cos(inc));
-    float tz=-.42;vec2 o2=vec2(o.x*cos(tz)-o.y*sin(tz),o.x*sin(tz)+o.y*cos(tz));
-    vec2 dp=M+o2*R;float dd=length(p-dp);
-    float sz=mix(.0085,.0045,float(i)/6.);
-    float g=exp(-dd*dd/(sz*sz))*1.3+exp(-dd*48.)*.22;
-    float hidden=step(o.z,0.)*step(length(o2),1.);
-    dots+=vec3(.62,.88,.97)*g*(1.-hidden);
-  }
-  if(rd<1.){
-    vec3 n=vec3(d.x,d.y,sqrt(1.-rd*rd));
-    float lon=atan(n.x,n.z)+uTime*.006;float lat=asin(n.y);
-    vec2 q=vec2(lon,lat)*1.6;
-    float alb=.62+.18*fbm(q*2.2);
-    float maria=smoothstep(.46,.66,fbm(q*1.05+3.7));
-    alb-=maria*.24;
-    alb+=craters(q)*.9;
-    alb+=(fbm(q*14.)-.5)*.08;
+  p+=uMouse*vec2(.025,.015);
+  // deep night sky
+  vec3 col=mix(vec3(.003,.006,.010),vec3(.010,.026,.036),smoothstep(.6,-.5,p.y));
+  col+=vec3(.05,.20,.27)*pow(fbm(p*1.3+vec2(uTime*.006,0.)+fbm(p*2.4)*.7),3.)*.35;
+  vec2 sc=floor(uv*uRes/2.);float st=step(.9984,hash(sc+17.))*(.4+.6*sin(uTime*1.4+hash(sc)*40.));
+  // the moon: a huge disc whose limb arcs across the lower part of the frame
+  float R=mix(2.3,1.55,uMobile);
+  vec2 C=vec2(mix(-.1,0.,uMobile),-R-mix(.12,.2,uMobile)+uScroll*.18);
+  vec2 d=p-C;float r=length(d);float limb=r-R;
+  col+=vec3(.78,.88,1.)*st*smoothstep(0.,.3,limb);
+  // faint cold halo (no atmosphere, just glare)
+  col+=vec3(.35,.55,.65)*exp(-max(limb,0.)*14.)*smoothstep(-.01,0.,limb)*.10;
+  // low light coming from the upper right, grazing the surface
+  vec3 L=normalize(vec3(.55,.85,.35));
+  if(limb<0.){
+    float z=sqrt(max(R*R-r*r,0.))/R;vec2 s=d/R;
+    vec3 n=normalize(vec3(s.x,s.y,z));
+    vec2 q=s/(.35+z)*1.7;q.x+=uTime*.004;
+    float alb=.55+.2*fbm(q*2.);
+    alb-=smoothstep(.45,.68,fbm(q*.9+3.7))*.26;
+    alb+=craters(q)*1.;
+    alb+=(fbm(q*16.)-.5)*.1;
     float lam=max(dot(n,L),0.);
-    float term=smoothstep(-.02,.35,dot(n,L));
-    vec3 lit=vec3(.92,.91,.87)*alb*(lam*1.1+.03)*term;
-    vec3 earth=vec3(.06,.10,.13)*alb*.55*(1.-term);
-    vec3 m=lit+earth;
-    m+=vec3(.40,.65,.78)*pow(1.-n.z,4.)*.08;
-    col=mix(col,m,smoothstep(1.,.992,rd));
+    vec3 m=vec3(.80,.82,.84)*alb*(pow(lam,1.4)*.9+.025);
+    m+=vec3(.30,.50,.60)*pow(1.-z,5.)*.18;          // cold rim
+    m*=.82;
+    col=mix(col,m,smoothstep(0.,-.004,limb));
   }
-  col+=dots;
+  // shooting stars
+  col+=meteor(p,uTime,.13,6.5,asp);
+  col+=meteor(p,uTime,.71,9.,asp)*.8;
   // grade, vignette, grain
-  col=col/(1.+col*.6);col=pow(col,vec3(.92));col+=vec3(.003,.008,.012);
-  float vig=smoothstep(1.3,.25,length((uv-.5)*vec2(asp*.9,1.)));col*=mix(.55,1.,vig);
-  col+=(hash(uv*uRes+fract(uTime)*100.)-.5)*.032;
+  col=col/(1.+col*.6);col=pow(col,vec3(.94));col+=vec3(.002,.005,.008);
+  float vig=smoothstep(1.25,.25,length((uv-.5)*vec2(asp*.9,1.)));col*=mix(.5,1.,vig);
+  col+=(hash(uv*uRes+fract(uTime)*100.)-.5)*.03;
   gl_FragColor=vec4(col,1.);
 }`;
 const pm=new THREE.ShaderMaterial({uniforms:pu,vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',fragmentShader:frag,depthTest:false,depthWrite:false});
@@ -1133,7 +1126,7 @@ const psize=()=>{const w=innerWidth,h=innerHeight;pr.setSize(w,h,false);pu.uRes.
 const pmo={x:0,y:0,tx:0,ty:0};addEventListener('pointermove',e=>{pmo.tx=e.clientX/innerWidth*2-1;pmo.ty=-(e.clientY/innerHeight*2-1)},{passive:true});
 const pclock=new THREE.Clock();let pfirst=true;
 (function pf(){requestAnimationFrame(pf);if(window.clwView!=='explore'||document.hidden)return;if(RM&&!pfirst)return;pfirst=false;pmo.x+=(pmo.tx-pmo.x)*.03;pmo.y+=(pmo.ty-pmo.y)*.03;
- pu.uScroll.value=Math.min(1.6,scrollY/(innerHeight*1.6));pu.uTime.value=pclock.getElapsedTime()+40;pu.uMouse.value.set(pmo.x,pmo.y);pr.render(ps,pcam)})();
+ pu.uScroll.value=Math.min(1.6,scrollY/(innerHeight*1.6));pu.uTime.value=pclock.getElapsedTime()+5.2;pu.uMouse.value.set(pmo.x,pmo.y);pr.render(ps,pcam)})();
 }}
 
 /* ===== 3D: pieces of the Dotsium mark and glowing dots drift through the page, then assemble into the logo at the end ===== */
