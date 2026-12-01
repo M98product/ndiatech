@@ -405,16 +405,21 @@ footer{position:relative;z-index:3;background:#050505}
 @media(prefers-reduced-motion:reduce){.say .w,.say .chip3,.pill,.dcard.new,.sky .haze{transition:none!important;animation:none!important}}
 /* animated cursor */
 @media(pointer:fine){html.cur,html.cur *{cursor:none!important}}
-#cur{position:fixed;inset:0;pointer-events:none;z-index:9999}
-#cur i{position:fixed;left:0;top:0;border-radius:50%;opacity:0;transition:opacity .2s}
+#cur{position:fixed;inset:0;pointer-events:none;z-index:9999;--cb:#34B7DD;--cl:12px}
+#cur i{position:fixed;left:0;top:0;opacity:0;transition:opacity .2s}
 #cur.on i{opacity:1}
-#cur .cd{width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--e4);box-shadow:0 0 10px rgba(52,183,221,.8)}
-#cur .cr{width:34px;height:34px;margin:-17px 0 0 -17px;border:1.5px solid rgba(52,183,221,.65);transition:width .25s,height .25s,margin .25s,background .25s,border-color .25s,opacity .2s}
-#cur.big .cr{width:54px;height:54px;margin:-27px 0 0 -27px;background:rgba(52,183,221,.08);border-color:var(--e3)}
-#cur.txt .cr{width:4px;height:26px;margin:-13px 0 0 -2px;border-radius:2px;border:0;background:var(--e3)}#cur.txt .cd{opacity:0}
-#cur.down .cr{width:24px;height:24px;margin:-12px 0 0 -12px;background:rgba(52,183,221,.25)}
-#cur .rp{position:fixed;width:10px;height:10px;margin:-5px 0 0 -5px;border:1.5px solid var(--e4);border-radius:50%;animation:rp .6s ease-out forwards;opacity:1}
-@keyframes rp{to{transform:scale(6);opacity:0}}
+#cur .cd{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:2px;background:#EFE3CC;box-shadow:0 0 12px rgba(239,227,204,.55)}
+#cur .cr{width:30px;height:30px;margin:-15px 0 0 -15px;
+ background:linear-gradient(var(--cb),var(--cb)) 0 0/var(--cl) 1.5px,linear-gradient(var(--cb),var(--cb)) 0 0/1.5px var(--cl),
+ linear-gradient(var(--cb),var(--cb)) 100% 0/var(--cl) 1.5px,linear-gradient(var(--cb),var(--cb)) 100% 0/1.5px var(--cl),
+ linear-gradient(var(--cb),var(--cb)) 0 100%/var(--cl) 1.5px,linear-gradient(var(--cb),var(--cb)) 0 100%/1.5px var(--cl),
+ linear-gradient(var(--cb),var(--cb)) 100% 100%/var(--cl) 1.5px,linear-gradient(var(--cb),var(--cb)) 100% 100%/1.5px var(--cl);
+ background-repeat:no-repeat;transition:width .25s cubic-bezier(.2,.9,.3,1.3),height .25s cubic-bezier(.2,.9,.3,1.3),margin .25s cubic-bezier(.2,.9,.3,1.3),rotate .35s,opacity .2s;filter:drop-shadow(0 0 4px rgba(52,183,221,.5))}
+#cur.big{--cb:#EFE3CC;--cl:9px}#cur.big .cr{width:38px;height:38px;margin:-19px 0 0 -19px;rotate:45deg}#cur.big .cd{background:#34B7DD;box-shadow:0 0 12px rgba(52,183,221,.8)}
+#cur.txt .cr{width:3px;height:24px;margin:-12px 0 0 -1.5px;background:#EFE3CC;border-radius:2px}#cur.txt .cd{opacity:0}
+#cur.down .cr{width:20px;height:20px;margin:-10px 0 0 -10px}
+#cur .rp{position:fixed;width:10px;height:10px;margin:-5px 0 0 -5px;border:1.5px solid #EFE3CC;border-radius:3px;animation:rp .6s ease-out forwards;opacity:1}
+@keyframes rp{to{transform:scale(5) rotate(45deg);opacity:0}}
 .coin{display:flex;align-items:center;gap:12px;margin-top:26px}
 *{scrollbar-width:thin;scrollbar-color:#2c2c2c transparent}
 @media(max-width:1100px){.arena{grid-template-columns:220px minmax(0,1fr)}.mem{display:none}.mk{grid-template-columns:minmax(0,1fr)}.rail{grid-auto-columns:calc((100% - 48px)/3)}.three{grid-template-columns:repeat(2,minmax(0,1fr))}.hd .ca{display:none}}
@@ -905,7 +910,7 @@ function siteCa(){$$('[data-siteca]').forEach(el=>{el.innerHTML=CFG.ca?`<span cl
  document.addEventListener('mouseleave',()=>c.classList.remove('on'));
  addEventListener('mousedown',e=>{c.classList.add('down');const p=document.createElement('i');p.className='rp';p.style.left=e.clientX+'px';p.style.top=e.clientY+'px';c.appendChild(p);setTimeout(()=>p.remove(),620)});
  addEventListener('mouseup',()=>c.classList.remove('down'));
- (function loop(){rx+=(x-rx)*.18;ry+=(y-ry)*.18;d.style.transform=`translate(${x}px,${y}px)`;r.style.transform=`translate(${rx}px,${ry}px)`;requestAnimationFrame(loop)})()})();
+ (function loop(){rx+=(x-rx)*.18;ry+=(y-ry)*.18;d.style.translate=`${x}px ${y}px`;r.style.translate=`${rx}px ${ry}px`;requestAnimationFrame(loop)})()})();
 
 /* ======== 3D: hero stage, tilt, reveal ======== */
 const fine=matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
