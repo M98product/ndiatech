@@ -35,7 +35,7 @@ export function parse(html) {
     const after = t.slice(t.indexOf(dollars[1] || dollars[0]) + 1);
     const holdTok = after.find(x => /^[\d,]+$/.test(x));
     const route = t.find(x => /^(pays holders|pays its creator|pays a wallet|split fees)$/.test(x)) || null;
-    const img = (p.slice(0, 6000).match(/src="(https:\/\/api\.montramarkets\.xyz\/metadata\/[^"]+)"/) || [])[1] || null;
+    const img = (p.slice(0, 6000).match(/<img[^>]*src="(https?:\/\/[^"]+)"/) || [])[1] || null;
     if (!out.has(ca) && name && sym) out.set(ca, {
       ca, sym, name, pair,
       mc: num(dollars[0]), vol: num(dollars[1]), ch: chTok ? num(chTok) : null,
