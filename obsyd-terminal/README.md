@@ -9,7 +9,7 @@ Terminal de trading type Axiom, dans le style Obsyd. Aucune donnée simulée :
 | Page | Contenu |
 |---|---|
 | `/` Pulse | 3 colonnes en direct : Nouveaux, Bientôt gradués, Gradués. Filtres (recherche, MC min, holders min), pause au survol, bouton ⚡ achat rapide sur chaque token. |
-| `/markets` | Tableau complet trié par tendance, volume, market cap ou nouveauté, avec achat rapide. |
+| `/markets` | Tableau complet trié par tendance, volume, market cap  ou nouveauté, avec achat rapide. |
 | `/t/:adresse` | Chart en bougies (1m → 1j, market cap ou prix), trades en direct, top holders (top 10 %, part du créateur), panneau achat/vente, ta position et ton PnL, vente rapide 25/50/100 %. |
 | `/track` | Suivi de wallets : chaque trade des adresses suivies apparaît en direct, avec un son et un bouton pour copier l'achat. |
 | `/portfolio` | Valeur totale, positions avec vente rapide, historique de tes trades. |
