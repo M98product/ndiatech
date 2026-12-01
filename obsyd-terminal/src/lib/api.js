@@ -6,7 +6,11 @@ let pausedUntil = 0; // respect du rate limit (429 + Retry-After)
 
 export async function api(path, opts = {}) {
   if (Date.now() < pausedUntil) throw new Error("API en pause (limite de requêtes), nouvel essai sous peu.");
-  const r = await fetch(`${API_BASE}${path}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(12_000), ...opts });
+  // Paramètre anti-cache : sans lui, le navigateur ou le proxy Vercel peut renvoyer
+  // une ancienne réponse et le Pulse affiche des lancements vieux de plusieurs minutes.
+  const sep = path.includes("?") ? "&" : "?";
+  const url = `${API_BASE}${path}${sep}_t=${Date.now()}`;
+  const r = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(12_000), cache: "no-store", ...opts });
   if (r.status === 429) {
     pausedUntil = Date.now() + 1000 * Math.min(60, Number(r.headers.get("retry-after")) || 10);
     throw new Error("Trop de requêtes, pause de quelques secondes.");
