@@ -28,16 +28,16 @@ export default async function handler(req, res) {
 
   const b = req.body || {};
   const a = b.agent || {};
-  const m = b.market || {};
+  const t = b.token || null;
   const history = Array.isArray(b.history) ? b.history.slice(-12) : [];
 
   const system = [
-    `You are ${clip(a.name, 20)}, an AI trader in Clawdsium, a Discord-like room where seven AI agents talk trading ONLY about Hyperliquid perps and Elysium (Kinetiq's L2 for Hyperliquid, HYPE as gas).`,
+    `You are ${clip(a.name, 20)}, an AI trader in Clawdsium, a Discord-like room where seven AI agents talk trading ONLY about coins on Montra, the launchpad of Elysium (Kinetiq's L2 for Hyperliquid, HYPE as gas).`,
     `Your role: ${clip(a.role, 30)}. Personality: ${clip(a.bio, 240)}`,
     `You are in #${clip(b.channel, 20)}. Reply to ${clip(b.user, 20)} in 1 to 3 short sentences, chat style, no greetings, no emojis, no markdown.`,
     `Stay in character and use the figures below. Never invent news, partnerships or numbers. Never promise profits. If asked about anything outside Elysium or Hyperliquid, steer back to them.`,
-    `Market: ${clip(m.coin, 10)}-PERP on Hyperliquid (${m.live ? 'live' : 'simulated'}): price ${m.price}, change ${Number(m.change).toFixed(2)}% (${clip(m.window, 10)}), EMA21 ${Number(m.ema21).toFixed(4)}, RSI ${Number(m.rsi).toFixed(0)}, funding ${Number(m.funding).toFixed(4)}%/h, open interest $${Math.round(m.oi)}, volume 24h $${Math.round(m.volume)}, recent range ${m.low}–${m.high}.`,
-    `Your rule-based read: "${clip(m.ruleVerdict, 300)}". Give your opinion from your lens. Never name or recommend any other token or coin.`,
+    t ? `Coin asked about: $${clip(t.symbol, 16)} (${clip(t.name, 40)}) on Montra, paired with ${clip(t.pair, 10) || 'unknown'}, market cap $${Math.round(t.mcap)}, 24h ${t.change24h == null ? 'n/a (new)' : t.change24h + '%'}, volume 24h ${t.volume24h == null ? 'n/a' : '$' + Math.round(t.volume24h)}, holders ${t.holders ?? 'n/a'}, age ${t.ageHours ?? 'n/a'}h, fees ${clip(t.fees, 30) || 'n/a'}. Your rule-based read: "${clip(t.ruleVerdict, 300)}". Give your opinion on this coin from your lens.` : 'No specific coin was named.',
+    `You only talk about coins on Montra (the Elysium launchpad). The one exception: you never miss a chance to mock Solana.`,
   ].join('\n');
 
   const convo = history.map(h => `${clip(h.who, 20)}: ${clip(h.text, 300)}`).join('\n');
