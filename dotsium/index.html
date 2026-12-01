@@ -392,7 +392,7 @@ footer{position:relative;z-index:3;background:#050505}
 .statband{border-block:1px solid rgba(255,255,255,.1);padding:clamp(34px,5vw,64px) max(5vw,16px);background:rgba(4,24,28,.45)}
 .sb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}.sb .k{font-size:13px;color:rgba(248,247,244,.7)}
 .sb b{display:block;font:clamp(36px,4.4vw,64px) var(--serif);margin-top:8px;color:#ddecee}
-.sk-end{min-height:100vh;padding:58vh 24px 140px;text-align:center}
+.sk-end{min-height:100vh;padding:62vh 24px 120px;text-align:center}.sk-end h2{margin-top:170px!important}
 .sk-end h2{margin:0;font-size:clamp(56px,8vw,128px);line-height:.95;letter-spacing:-.02em}.sk-end h2 span{font-style:italic;color:var(--e2)}
 .fine{font:13px var(--mono);opacity:.55;margin-top:22px;letter-spacing:.04em}
 .dock{position:fixed!important;bottom:22px;left:50%;translate:-50% 0;z-index:60!important;display:flex;gap:4px;padding:5px;border-radius:14px;background:rgba(4,24,28,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(248,247,244,.14),0 20px 40px -20px rgba(0,0,0,.5);transition:opacity .3s,translate .3s}
@@ -1041,224 +1041,150 @@ fetch('/api/agents').then(r=>r.ok?r.json():null).then(j=>{API=!!(j&&j.ok)}).catc
 <script type="module">
 import * as THREE from './lib/three.module.min.js';
 import { RoomEnvironment } from './lib/RoomEnvironment.js';
-/* plush 3D blobs, pills, rings and coins drifting in the sky; at the end the seven agents line up and rise */
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lite=matchMedia('(max-width: 820px)').matches;
 
-/* the planet at dawn, seen from orbit, with a comet grazing the air (full-screen shader behind the home page) */
+/* ===== background: a moon in Elysium night, seven dots in orbit (full-screen shader) ===== */
 {
 const pc=document.getElementById('planet');
-if(pc){let pr=null;try{pr=new THREE.WebGLRenderer({canvas:pc,antialias:false,alpha:false,powerPreference:'high-performance'})}catch(e){pr=null}
-if(pr){const PDPR=Math.min(devicePixelRatio,lite?1:1.5);pr.setPixelRatio(PDPR);
+let pr=null;try{pr=new THREE.WebGLRenderer({canvas:pc,antialias:false,alpha:false,powerPreference:'high-performance'})}catch(e){pr=null}
+if(pr){
+const PDPR=Math.min(devicePixelRatio,lite?1:1.5);pr.setPixelRatio(PDPR);
 const pu={uTime:{value:0},uRes:{value:new THREE.Vector2(1,1)},uMouse:{value:new THREE.Vector2(0,0)},uScroll:{value:0},uMobile:{value:0}};
-const pm=new THREE.ShaderMaterial({uniforms:pu,vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',fragmentShader:`
+const frag=`
 precision highp float;
 uniform float uTime; uniform vec2 uRes; uniform vec2 uMouse; uniform float uScroll; uniform float uMobile;
 varying vec2 vUv;
-
-float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
-float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-float fbm(vec2 p){ float v=0.0, a=0.5; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<6;i++){ v+=a*noise(p); p=m*p; a*=0.5; } return v; }
-
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+vec2 hash2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<6;i++){v+=a*noise(p);p=m*p;a*=.5;}return v;}
+float craters(vec2 q){
+  float s=0.;
+  for(int k=0;k<3;k++){
+    float fk=float(k);float sc=2.6*pow(2.3,fk);
+    vec2 g=q*sc;vec2 i=floor(g),f=fract(g);
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+      vec2 o=vec2(float(x),float(y));vec2 h=hash2(i+o+fk*17.3);
+      if(h.x>.58){vec2 c=o+h-f;float rad=.16+.28*h.y;float d=length(c)/rad;
+        s+=(smoothstep(1.,.55,d)*-.24+smoothstep(.72,1.,d)*smoothstep(1.3,1.,d)*.2)/(1.+fk*.7);}
+    }
+  }
+  return s;
+}
 void main(){
-  vec2 uv = vUv;
-  float asp = uRes.x / uRes.y;
-  vec2 p = (uv - 0.5) * vec2(asp, 1.0);
-  p += uMouse * vec2(0.025, 0.015);
-
-  // planet: a huge disc whose limb arcs across the lower part of the frame
-  float R = mix(2.3, 1.55, uMobile);
-  vec2 C = vec2(mix(-0.1, 0.0, uMobile), -R - mix(0.12, 0.2, uMobile) + uScroll * 0.18);
-  vec2 d = p - C;
-  float r = length(d);
-  float limb = r - R;                       // <0 inside the planet
-
-  // sun sits just above the limb, slightly left of centre
-  vec2 sunP = C + normalize(vec2(0.26, 1.0)) * (R + 0.05);
-  float sd = length(p - sunP);
-
-  // ---- space and atmosphere
-  vec3 space = mix(vec3(0.010,0.020,0.030), vec3(0.020,0.045,0.060), smoothstep(0.6, -0.4, p.y));
-  vec2 sc = floor(uv*uRes/2.0); float stars = step(0.9985, hash(sc + 17.0)) * smoothstep(0.0, 0.5, limb) * (0.4+0.6*sin(uTime*1.5+hash(sc)*40.0));
-  space += vec3(0.75,0.85,1.0) * stars * 0.8;
-
-  float atmo = exp(-max(limb,0.0) * 9.0) * smoothstep(-0.02, 0.0, limb);
-  float haze = exp(-max(limb,0.0) * 2.4);
-  vec3 rayleigh = vec3(0.30,0.66,0.86);
-  vec3 dawn = vec3(1.0,0.72,0.45);
-  float sunSide = exp(-sd * 1.6);
-  vec3 col = space;
-  col += rayleigh * haze * 0.22;
-  col += mix(rayleigh, dawn, sunSide*0.75) * atmo * (0.55 + sunSide * 1.6);
-
-  // ---- surface
-  if (limb < 0.0) {
-    float z = sqrt(max(R*R - r*r, 0.0)) / R;           // sphere height, 0 at the limb
-    vec2 s = d / R;
-    vec2 q = s / (0.35 + z) * 1.6;                     // foreshortened coordinates near the limb
-    q.x += uTime * 0.006;
-    vec2 w = vec2(fbm(q*1.4 + uTime*0.01), fbm(q*1.4 + 7.3));
-    float cloud = fbm(q*2.2 + w*1.6);
-    cloud = smoothstep(0.42, 0.78, cloud);
-    float band = fbm(q*0.6 - 3.0);
-    vec3 ocean = mix(vec3(0.012,0.040,0.058), vec3(0.03,0.09,0.11), band);
-    vec3 cl = mix(vec3(0.55,0.70,0.76), vec3(0.95,0.93,0.88), cloud);
-    // light: strongest towards the sun, fading into night
-    float lit = smoothstep(-0.25, 0.9, dot(normalize(vec2(s.x, z+0.2)), normalize(vec2(0.26, 1.0))));
-    lit *= smoothstep(0.0, 0.25, z + 0.05);
-    vec3 surf = mix(ocean, cl, cloud * 0.9) * (0.08 + lit * 0.9);
-    // warm rim where the sunrise hits the clouds
-    surf += dawn * pow(1.0 - z, 6.0) * sunSide * 0.9;
-    // scattering on the limb
-    surf += rayleigh * pow(1.0 - z, 3.0) * 0.35;
-    col = mix(col, surf, smoothstep(0.0, -0.006, limb));
+  vec2 uv=vUv;float asp=uRes.x/uRes.y;
+  vec2 p=(uv-.5)*vec2(asp,1.);
+  p+=uMouse*vec2(.02,.012);
+  // night sky with an Elysium nebula
+  vec3 col=mix(vec3(.004,.010,.016),vec3(.014,.045,.06),smoothstep(.7,-.6,p.y));
+  float nb=fbm(p*1.4+vec2(uTime*.008,0.)+fbm(p*2.5)*.8);
+  col+=vec3(.08,.36,.48)*pow(nb,2.6)*.6*smoothstep(1.2,-.8,p.x-p.y*.5);
+  col+=vec3(.55,.42,.30)*pow(fbm(p*3.2+11.),4.)*.10;
+  vec2 sc=floor(uv*uRes/2.);float st=step(.9982,hash(sc+3.))*(.45+.55*sin(uTime*1.3+hash(sc)*50.));
+  col+=vec3(.82,.92,1.)*st;
+  // the moon
+  vec2 M=vec2(mix(asp*.5-.30,.12,uMobile),mix(.24,.25,uMobile)+uScroll*.42);
+  float R=mix(.34,.26,uMobile);
+  vec2 d=(p-M)/R;float rd=length(d);
+  vec3 L=normalize(vec3(-.78,.32,.52));
+  col+=vec3(.42,.70,.82)*exp(-max(rd-1.,0.)*4.5)*step(1.,rd)*.18;
+  col+=vec3(.70,.85,.92)*exp(-max(rd-1.,0.)*28.)*step(1.,rd)*.12;
+  // seven dots in orbit (behind the moon first)
+  vec3 dots=vec3(0.);float front=0.;
+  for(int i=0;i<7;i++){
+    float a=uTime*.10+float(i)*6.28318/7.;
+    vec3 o=vec3(cos(a)*1.62,0.,sin(a)*1.62);
+    float inc=.30;o=vec3(o.x,o.z*sin(inc),o.z*cos(inc));
+    float tz=-.42;vec2 o2=vec2(o.x*cos(tz)-o.y*sin(tz),o.x*sin(tz)+o.y*cos(tz));
+    vec2 dp=M+o2*R;float dd=length(p-dp);
+    float sz=mix(.0085,.0045,float(i)/6.);
+    float g=exp(-dd*dd/(sz*sz))*1.3+exp(-dd*48.)*.22;
+    float hidden=step(o.z,0.)*step(length(o2),1.);
+    dots+=vec3(.62,.88,.97)*g*(1.-hidden);
   }
-
-  // ---- sun: core, bloom, anamorphic streak, soft rays
-  float core = exp(-sd * 55.0);
-  float bloom = exp(-sd * 7.0) * 0.55 + exp(-sd * 2.2) * 0.18;
-  vec2 rel = p - sunP;
-  float streak = exp(-abs(rel.y) * 90.0) * exp(-abs(rel.x) * 1.6) * 0.6;
-  float ang = atan(rel.y, rel.x);
-  float rays = pow(max(0.0, fbm(vec2(ang*6.0, uTime*0.05))), 3.0) * exp(-sd * 2.5) * 0.35 * step(0.0, rel.y + 0.02);
-  col += vec3(1.0,0.95,0.85) * core * 2.2;
-  col += mix(vec3(0.75,0.9,1.0), dawn, 0.35) * (bloom + rays);
-  col += vec3(0.6,0.85,1.0) * streak;
-
-
-  // ---- the comet: enters top-right and grazes down over the planet, just above the air
-  {
-    float period = 20.0;
-    float cyc = mod(uTime + 18.6, period) / period;   // enters ~2 s after load
-    float act = 0.8;
-    float k = clamp(cyc / act, 0.0, 1.0);
-    float on = step(cyc, act);
-    float ke = k * (2.0 - k) * 0.35 + k * 0.65;               // slight deceleration as it nears the limb
-    // quadratic bezier path in screen space, right side, clear of the headline
-    vec2 P0 = mix(vec2(1.05, 0.50), vec2(0.40, 0.55), uMobile);
-    vec2 P1 = mix(vec2(0.62, 0.26), vec2(0.18, 0.20), uMobile);
-    vec2 P2 = mix(vec2(0.14, -0.03), vec2(-0.12, -0.10), uMobile);
-    P2.y += uScroll * 0.18; P1.y += uScroll * 0.09;
-    vec2 head = mix(mix(P0, P1, ke), mix(P1, P2, ke), ke);
-    vec2 vel = normalize(2.0 * (1.0 - ke) * (P1 - P0) + 2.0 * ke * (P2 - P1));
-    vec2 ax = -vel;                                           // tail axis (trails the motion)
-    vec2 pr = vec2(-ax.y, ax.x);
-    vec2 rel = p - head;
-    float u = dot(rel, ax), v = dot(rel, pr);
-    float d0 = length(rel);
-    float fade = smoothstep(1.0, 0.82, k) * on;
-    float heat = 0.75 + 0.5 * smoothstep(0.3, 0.95, k);       // brightens as it nears the planet
-
-    // dust tail: wide, curved, with striae
-    float L = 0.62;
-    float uu = max(u, 0.0);
-    float vb = v + uu * uu * 0.55;                            // curves away from the sun side
-    float w = 0.005 + uu * 0.085;
-    float along = smoothstep(-0.004, 0.02, u) * exp(-uu / L * 2.6);
-    float gauss = exp(-vb * vb / (w * w));
-    float striae = 0.55 + 0.45 * fbm(vec2(vb / w * 1.6, uu * 7.0 - uTime * 0.35));
-    float synd = 0.7 + 0.3 * sin(uu * 55.0 - uTime * 2.0 + vb / w);
-    float dust = along * gauss * striae * synd;
-    float dustHalo = along * exp(-vb * vb / (w * w * 6.0)) * 0.25;
-
-    // ion tail: straight, pointing away from the sun, thin blue filaments
-    vec2 anti = normalize(head - sunP);
-    vec2 ip = vec2(-anti.y, anti.x);
-    float iu = dot(rel, anti), iv = dot(rel, ip);
-    float iuu = max(iu, 0.0);
-    float iw = 0.0016 + iuu * 0.022;
-    float ion = smoothstep(-0.003, 0.03, iu) * exp(-iuu * 2.8) * exp(-iv * iv / (iw * iw));
-    float fil = 0.45 + 0.55 * pow(abs(sin(iv / iw * 3.2 + iuu * 9.0 - uTime * 1.2)), 3.0);
-    ion *= fil * (0.7 + 0.3 * noise(vec2(iuu * 18.0 - uTime * 3.0, iv / iw)));
-
-    // debris: tiny sparks shed behind the head
-    vec2 g = vec2(uu * 260.0 - uTime * 6.0, vb * 900.0);
-    vec2 gi = floor(g), gf = fract(g) - 0.5;
-    float hs = hash(gi + 3.1);
-    float spark = step(0.86, hs) * exp(-dot(gf, gf) * 40.0) * along * exp(-vb * vb / (w * w * 1.6)) * (0.5 + 0.5 * sin(uTime * 9.0 + hs * 50.0));
-
-    // head: pin-point nucleus, layered coma, soft bloom, faint diffraction spikes
-    float nucleus = exp(-d0 * d0 * 2.2e5) * 4.0;
-    float coma = exp(-d0 * 120.0) * 1.4 + exp(-d0 * 40.0) * 0.6 + exp(-d0 * 14.0) * 0.2;
-    float bloom = exp(-d0 * 3.5) * 0.05;
-    vec2 sr = vec2(dot(rel, normalize(vec2(1.0, 1.0))), dot(rel, normalize(vec2(-1.0, 1.0))));
-    float spikes = (exp(-abs(sr.x) * 1800.0) * exp(-abs(sr.y) * 45.0) + exp(-abs(sr.y) * 1800.0) * exp(-abs(sr.x) * 45.0)) * 0.22;
-
-    vec3 cometCol = vec3(1.0, 0.99, 0.97) * nucleus
-                  + vec3(0.72, 0.97, 0.94) * coma
-                  + vec3(0.55, 0.85, 1.0) * bloom
-                  + vec3(0.85, 0.95, 1.0) * spikes
-                  + vec3(0.98, 0.93, 0.84) * (dust * 1.5 + dustHalo) * (1.0 + 1.5 * exp(-uu * 14.0))
-                  + vec3(0.36, 0.70, 1.0) * ion * 1.25
-                  + vec3(1.0, 0.95, 0.85) * spark * 1.4;
-    col += cometCol * fade * heat;
-
-    // its light on the atmosphere and the cloud tops beneath it
-    vec2 hd = head - C;
-    vec2 below = C + normalize(hd) * R;
-    float hAlt = length(hd) - R;
-    float glow = exp(-length(p - below) * 7.0) * exp(-hAlt * 6.0);
-    col += vec3(0.40, 0.75, 0.95) * glow * exp(-abs(limb) * 18.0) * 0.35 * fade;
-    col += vec3(0.50, 0.80, 0.90) * glow * step(limb, 0.0) * 0.10 * fade;
+  if(rd<1.){
+    vec3 n=vec3(d.x,d.y,sqrt(1.-rd*rd));
+    float lon=atan(n.x,n.z)+uTime*.006;float lat=asin(n.y);
+    vec2 q=vec2(lon,lat)*1.6;
+    float alb=.62+.18*fbm(q*2.2);
+    float maria=smoothstep(.46,.66,fbm(q*1.05+3.7));
+    alb-=maria*.24;
+    alb+=craters(q)*.9;
+    alb+=(fbm(q*14.)-.5)*.08;
+    float lam=max(dot(n,L),0.);
+    float term=smoothstep(-.02,.35,dot(n,L));
+    vec3 lit=vec3(.92,.91,.87)*alb*(lam*1.1+.03)*term;
+    vec3 earth=vec3(.06,.10,.13)*alb*.55*(1.-term);
+    vec3 m=lit+earth;
+    m+=vec3(.40,.65,.78)*pow(1.-n.z,4.)*.08;
+    col=mix(col,m,smoothstep(1.,.992,rd));
   }
-
-  // ---- grade: lift shadows to teal, vignette, grain
-  col = col / (1.0 + col * 0.65);
-  col = pow(col, vec3(0.92));
-  col += vec3(0.004,0.010,0.014);
-  float vig = smoothstep(1.25, 0.25, length((uv-0.5)*vec2(asp*0.9,1.0)));
-  col *= mix(0.55, 1.0, vig);
-  col += (hash(uv*uRes + fract(uTime)*100.0) - 0.5) * 0.035;
-
-  gl_FragColor = vec4(col, 1.0);
-}`,depthTest:false,depthWrite:false});
+  col+=dots;
+  // grade, vignette, grain
+  col=col/(1.+col*.6);col=pow(col,vec3(.92));col+=vec3(.003,.008,.012);
+  float vig=smoothstep(1.3,.25,length((uv-.5)*vec2(asp*.9,1.)));col*=mix(.55,1.,vig);
+  col+=(hash(uv*uRes+fract(uTime)*100.)-.5)*.032;
+  gl_FragColor=vec4(col,1.);
+}`;
+const pm=new THREE.ShaderMaterial({uniforms:pu,vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',fragmentShader:frag,depthTest:false,depthWrite:false});
 const ps=new THREE.Scene();ps.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),pm));const pcam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const psize=()=>{const w=innerWidth,h=innerHeight;pr.setSize(w,h,false);pu.uRes.value.set(w*PDPR,h*PDPR);pu.uMobile.value=w<820?1:0};addEventListener('resize',psize);psize();
 const pmo={x:0,y:0,tx:0,ty:0};addEventListener('pointermove',e=>{pmo.tx=e.clientX/innerWidth*2-1;pmo.ty=-(e.clientY/innerHeight*2-1)},{passive:true});
-const pclock=new THREE.Clock();
-(function pf(){requestAnimationFrame(pf);if(window.clwView!=='explore'||document.hidden)return;pmo.x+=(pmo.tx-pmo.x)*.03;pmo.y+=(pmo.ty-pmo.y)*.03;
- pu.uScroll.value=Math.min(1.6,scrollY/(innerHeight*1.6));pu.uTime.value=pclock.getElapsedTime();pu.uMouse.value.set(pmo.x,pmo.y);pr.render(ps,pcam)})();
-}}}
+const pclock=new THREE.Clock();let pfirst=true;
+(function pf(){requestAnimationFrame(pf);if(window.clwView!=='explore'||document.hidden)return;if(RM&&!pfirst)return;pfirst=false;pmo.x+=(pmo.tx-pmo.x)*.03;pmo.y+=(pmo.ty-pmo.y)*.03;
+ pu.uScroll.value=Math.min(1.6,scrollY/(innerHeight*1.6));pu.uTime.value=pclock.getElapsedTime()+40;pu.uMouse.value.set(pmo.x,pmo.y);pr.render(ps,pcam)})();
+}}
+
+/* ===== 3D: pieces of the Dotsium mark and glowing dots drift through the page, then assemble into the logo at the end ===== */
 const canvas=document.getElementById('gl');
-if(canvas&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+if(canvas&&!RM){
 let renderer;try{renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})}catch(e){renderer=null}
 if(renderer){
 renderer.setPixelRatio(Math.min(devicePixelRatio,lite?1.25:1.75));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;
 const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.z=14;
-const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.position.set(-3,5,6);scene.add(sun);
-const mat=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,roughness:.5,metalness:0,clearcoat:.4,clearcoatRoughness:.4,sheen:1,sheenRoughness:.5,sheenColor:new THREE.Color(0xffffff),...o});
-const black=new THREE.MeshStandardMaterial({color:0x0b0b0b,roughness:.25});
-const CYAN=0x34B7DD,ICE=0x93D9EE,TEAL=0x2D7388,WARM=0xF8F7F4,CORAL=0xff9b7a,PINK=0xf0a6ca,LAV=0xc4b5fd,SAND=0xd9c9a8;
-function blob(c){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(.62,48,32),mat(c));b.scale.set(1.12,.86,1);g.add(b);
- for(const x of[-.2,.2]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),black);e.scale.set(.8,1.2,.6);e.position.set(x,.02,.53);g.add(e)}g.userData.blob=1;return g}
-function shape(kind,c){const g=new THREE.Group();
- if(kind==='blob')return blob(c);
- if(kind==='pill')g.add(new THREE.Mesh(new THREE.CapsuleGeometry(.34,.8,16,40),mat(c)));
- if(kind==='ring')g.add(new THREE.Mesh(new THREE.TorusGeometry(.4,.2,32,64),mat(c)));
- if(kind==='coin'){const m=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.16,64),mat(c,{metalness:.35,roughness:.3,sheen:0}));m.rotation.x=Math.PI/2;g.add(m);const r=new THREE.Mesh(new THREE.TorusGeometry(.6,.05,16,64),mat(WARM,{metalness:.4,roughness:.25,sheen:0}));g.add(r)}
- return g}
-const DEF=[['blob',CYAN,-.36,.3,.9,.5,1],['pill',ICE,.38,.55,1.1,-1,.9],['coin',CYAN,-.42,.95,.8,-2.5,.9],['blob',CORAL,.42,1.4,1.2,.5,.85],
- ['ring',WARM,.05,2.9,1,-1.5,1],['blob',LAV,.38,3.5,1.15,1,.9],['coin',TEAL,-.4,4.1,.9,0,.85],['pill',CORAL,.4,5,1.2,-1,.8],
- ['blob',PINK,-.38,5.9,1.05,.8,.9],['ring',CYAN,.36,6.5,.95,-.5,.8],['blob',SAND,-.3,7.4,1.1,.5,.8],['coin',CYAN,.34,8.2,1,-1.2,.9]];
-const items=DEF.filter((_,i)=>!lite||i%2===0).map(([k,c,x,y,f,z,s],i)=>{const o=shape(k,c);o.userData={...o.userData,x,y,f,z,s,seed:i*1.7,spin:(i%2?1:-1)*(.15+(i%3)*.07)};if(!o.userData.blob)o.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);scene.add(o);return o});
-const crew=new THREE.Group();[CORAL,ICE,WARM,CYAN,SAND,PINK,LAV].forEach((c,i)=>{const b=blob(c);b.position.set((i-3)*1.05,0,0);b.scale.setScalar(i===3?1.25:.9);crew.add(b)});scene.add(crew);
+const sun=new THREE.DirectionalLight(0xffffff,1.2);sun.position.set(-4,4,6);scene.add(sun);
+const TEAL=0x1E5A6A,DEEP=0x163B44,BEIGE=0xEFE3CC,ICE=0x93D9EE;
+const cloth=c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.6,metalness:0,clearcoat:.25,clearcoatRoughness:.5,sheen:1,sheenRoughness:.55,sheenColor:new THREE.Color(c===BEIGE?0xffffff:0x4f9db3)});
+// the three pieces of the mark (design space 100×100, y down)
+function stemShape(){const s=new THREE.Shape(),x=14,y=14,w=22,h=72,r=6;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+function dotShape(){const s=new THREE.Shape(),x=41,y=39,w=22,h=22,r=6;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+function bowlShape(){const s=new THREE.Shape(),P=Math.PI;s.moveTo(47,14);s.lineTo(54,14);s.absarc(54,46,32,-P/2,0,false);s.lineTo(86,54);s.absarc(54,54,32,0,P/2,false);s.lineTo(47,86);s.quadraticCurveTo(41,86,41,80);s.lineTo(41,71);s.quadraticCurveTo(41,66,46,66);s.lineTo(58,66);s.absarc(58,56,10,P/2,0,true);s.lineTo(68,44);s.absarc(58,44,10,0,-P/2,true);s.lineTo(46,34);s.quadraticCurveTo(41,34,41,29);s.lineTo(41,20);s.quadraticCurveTo(41,14,47,14);return s}
+const ext={depth:7,bevelEnabled:true,bevelThickness:2.2,bevelSize:1.6,bevelSegments:6,curveSegments:28};
+const CENTERS={stem:[25,50],bowl:[63.5,50],dot:[52,50]};
+function geo(kind){const sh=kind==='stem'?stemShape():kind==='dot'?dotShape():bowlShape();const g=new THREE.ExtrudeGeometry(sh,ext);const[cx,cy]=CENTERS[kind];g.translate(-cx,-cy,-3.5);g.scale(.03,-.03,.03);return g}
+const G={stem:geo('stem'),bowl:geo('bowl'),dot:geo('dot')};
+const M={stem:cloth(TEAL),bowl:cloth(TEAL),dot:cloth(BEIGE)};
+const piece=k=>new THREE.Mesh(G[k],M[k]);
+// glowing dots
+const glowMat=new THREE.MeshBasicMaterial({color:ICE});
+function glowDot(){const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.SphereGeometry(.16,24,16),glowMat));const halo=new THREE.Mesh(new THREE.SphereGeometry(.38,24,16),new THREE.MeshBasicMaterial({color:0x34B7DD,transparent:true,opacity:.18,depthWrite:false}));g.add(halo);return g}
+// kind, x (screen widths), y (screen heights from top of page), parallax, z, scale
+const DEF=[['bowl',-.40,.38,.9,.5,.62],['dot',.40,.72,1.1,-1,.8],['glow',.25,1.0,1.2,1,.8],['stem',-.42,1.15,.8,-2,.6],['glow',-.14,1.9,1,.5,.7],
+ ['dot',.42,1.55,1.2,.5,.7],['bowl',.38,3.4,1.15,1,.6],['glow',-.3,3,1.1,-1,.8],['stem',-.4,4.1,.9,0,.6],['dot',.42,5,1.2,-1,.7],
+ ['glow',.3,4.6,1,.8,.8],['bowl',-.38,5.9,1.05,.8,.6],['stem',.38,6.6,.95,-.5,.55],['glow',-.12,7,1.2,0,.8],['dot',-.32,7.5,1.1,.5,.65],['glow',.33,8.2,1,-1.2,.8]];
+const items=DEF.filter((_,i)=>!lite||i%2===0).map(([k,x,y,f,z,s],i)=>{const o=k==='glow'?glowDot():piece(k);o.userData={k,x,y,f,z,s,seed:i*1.7,spin:(i%2?1:-1)*(.12+(i%3)*.06)};if(k!=='glow')o.rotation.set(Math.random()*2-1,Math.random()*2-1,Math.random()*3);scene.add(o);return o});
+// the assembled mark for the last section
+const logo=new THREE.Group();['stem','bowl','dot'].forEach(k=>{const m=piece(k);const[cx,cy]=CENTERS[k];m.position.set((cx-50)*.03,-(cy-50)*.03,0);m.userData.home=m.position.clone();logo.add(m)});scene.add(logo);
 function size(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}addEventListener('resize',size);size();
 let t0=performance.now(),sy=scrollY,sv=0,mx=0,my=0,tmx=0,tmy=0;addEventListener('pointermove',e=>{tmx=e.clientX/innerWidth-.5;tmy=e.clientY/innerHeight-.5});
 function frame(now){requestAnimationFrame(frame);
  if(window.clwView!=='explore'||document.hidden){canvas.style.visibility='hidden';return}canvas.style.visibility='visible';
  const t=(now-t0)/1000,psy=sy;sy+=(scrollY-sy)*.12;sv+=((sy-psy)-sv)*.2;mx+=(tmx-mx)*.05;my+=(tmy-my)*.05;
- const stretch=Math.min(.45,Math.abs(sv)/90),H=innerHeight,vh=sy/H;
+ const stretch=Math.min(.35,Math.abs(sv)/110),H=innerHeight,vh=sy/H;
  const worldH=2*camera.position.z*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),worldW=worldH*camera.aspect;
  for(const o of items){const u=o.userData,scrY=u.y-vh*u.f;o.visible=scrY>-.6&&scrY<1.6;if(!o.visible)continue;
-  const bob=Math.sin(t*.6+u.seed)*.12,bounce=Math.sin(t*1.3+u.seed*2)*.03;
+  const bob=Math.sin(t*.6+u.seed)*.12;
   o.position.set(u.x*worldW*(lite?.9:1)+mx*(1.5+u.z*.3)*u.f,(.5-scrY)*worldH+bob-my*(1+u.z*.2)*u.f,u.z);
-  const k=u.s*(lite?.8:1)*(1+bounce);o.scale.set(k*(1-stretch*.35),k*(1+stretch*u.f),k);
-  if(u.blob){o.rotation.set(-my*.4,mx*.9+Math.sin(t*.7+u.seed)*.35,Math.sin(t*.9+u.seed)*.12)}else{o.rotation.x+=.003*u.spin;o.rotation.y+=.005*u.spin;o.rotation.z=u.seed+vh*.4*u.spin}}
+  const k=u.s*(lite?.8:1);
+  if(u.k==='glow'){const pulse=1+Math.sin(t*2+u.seed)*.15;o.scale.setScalar(k*pulse)}
+  else{o.scale.set(k*(1-stretch*.3),k*(1+stretch*u.f),k);o.rotation.x+=.004*u.spin;o.rotation.y+=.006*u.spin;o.rotation.z=u.seed+vh*.35*u.spin}}
  const endSec=document.getElementById('sk-end'),er=endSec?endSec.getBoundingClientRect():{top:9e9,bottom:-1},e=Math.min(1,Math.max(0,(H-er.top)/(H*.85)));
- const ease=1-Math.pow(1-e,3),anchorY=er.top+H*.3+(1-ease)*H*.35;crew.visible=er.top<H&&er.bottom>0;
- crew.position.set(0,(.5-anchorY/H)*worldH,0);crew.scale.setScalar(lite?.55:.85);
- crew.children.forEach((b,i)=>{b.position.y=Math.abs(Math.sin(t*2.2+i*.7))*.35*ease;b.rotation.y=mx*.8+Math.sin(t*.8+i)*.3});
+ const h2=endSec?endSec.querySelector('h2').getBoundingClientRect():{top:0};const ease=1-Math.pow(1-e,3),anchorY=Math.max(h2.top-112,196)+(1-ease)*H*.35;logo.visible=er.top<H&&er.bottom>0;
+ logo.position.set(0,(.5-anchorY/H)*worldH+Math.sin(t*.8)*.06,0);logo.scale.setScalar(lite?.4:.5);
+ logo.rotation.set(.12+Math.sin(t*.5)*.08,Math.sin(t*.35)*.35+mx*.4,0);
+ logo.children.forEach((m,i)=>{const spread=(1-ease)*1.6;m.position.set(m.userData.home.x+(i-1)*spread,m.userData.home.y+Math.sin(i*2.1)*spread*.6,m.userData.home.z+(i===2?spread*.8:0))});
  renderer.render(scene,camera)}
 requestAnimationFrame(frame);
 }}
