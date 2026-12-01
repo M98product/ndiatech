@@ -1,6 +1,0 @@
-{
-  "rewrites": [
-    { "source": "/mapi/:path*", "destination": "https://api.montramarkets.xyz/api/:path*" },
-    { "source": "/((?!mapi/).*)", "destination": "/index.html" }
-  ]
-}
